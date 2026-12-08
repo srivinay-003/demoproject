@@ -9,8 +9,8 @@ pipeline {
   }
 
   environment {
-    IMAGE_REPOSITORY = 'demoproject/flask-app'
-    DOCKERHUB_CREDENTIALS = credentials('dockerhub-credentials')
+    IMAGE_REPOSITORY = 'srivinayadithya/flask-app'
+    DOCKERHUB_CREDENTIALS = credentials('dockerhub-creds')
     KUBECONFIG = credentials('kubernetes-kubeconfig')
   }
 
