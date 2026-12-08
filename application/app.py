@@ -58,7 +58,7 @@ HTML = """
 
 @app.route("/")
 def home():
-    return "Welcome to DEMO Project Version 2"
+    return HTML
 
 @app.route("/health")
 def health():
