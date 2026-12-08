@@ -5,9 +5,7 @@ pipeline {
     environment {
 
         IMAGE_NAME = "srivinayadithya/flask-app"
-
         TAG = "${BUILD_NUMBER}"
-
         KUBECONFIG = "/var/lib/jenkins/.kube/config"
 
     }
@@ -17,9 +15,7 @@ pipeline {
         stage('Checkout Source Code') {
 
             steps {
-
                 checkout scm
-
             }
 
         }
@@ -28,9 +24,10 @@ pipeline {
 
             steps {
 
-                sh 'pwd'
-
-                sh 'ls -lrt'
+                sh '''
+                pwd
+                ls -lrt
+                '''
 
             }
 
@@ -79,7 +76,6 @@ pipeline {
 
                 sh '''
                 docker push $IMAGE_NAME:$TAG
-
                 docker push $IMAGE_NAME:latest
                 '''
 
@@ -92,10 +88,91 @@ pipeline {
             steps {
 
                 sh '''
+                export KUBECONFIG=$KUBECONFIG
+                kubectl get nodes
+                '''
+
+            }
+
+        }
+
+        stage('Deploy Application') {
+
+            steps {
+
+                sh '''
 
                 export KUBECONFIG=$KUBECONFIG
 
-                kubectl get nodes
+                if kubectl get deployment flask-deployment >/dev/null 2>&1
+                then
+
+                    echo "Deployment already exists"
+
+                    kubectl set image deployment/flask-deployment \
+                    flask=$IMAGE_NAME:$TAG -n demo
+
+                else
+
+                    echo "First Deployment"
+
+                    kubectl apply -f kubernetes/namespace.yaml
+
+                    kubectl apply -f kubernetes/deployment.yaml
+
+                    kubectl apply -f kubernetes/service.yaml
+
+                    kubectl set image deployment/flask-deployment \
+                    flask=$IMAGE_NAME:$TAG -n demo
+
+                fi
+
+                '''
+
+            }
+
+        }
+
+        stage('Wait For Rollout') {
+
+            steps {
+
+                sh '''
+
+                export KUBECONFIG=$KUBECONFIG
+
+                kubectl rollout status deployment/flask-deployment \
+                --timeout=300s -n demo
+
+                '''
+
+            }
+
+        }
+
+        stage('Verify Deployment') {
+
+            steps {
+
+                sh '''
+
+                export KUBECONFIG=$KUBECONFIG
+
+                echo "========== Deployments =========="
+
+                kubectl get deployment -n demo
+
+                echo "========== Pods =========="
+
+                kubectl get pods -o wide -n demo
+
+                echo "========== Services =========="
+
+                kubectl get svc -n demo
+
+                echo "========== Images =========="
+
+                kubectl describe deployment flask-deployment -n demo | grep Image
 
                 '''
 
